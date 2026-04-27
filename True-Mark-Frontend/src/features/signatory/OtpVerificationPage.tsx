@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, KeyboardEvent, ClipboardEvent } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import type { KeyboardEvent, ClipboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Mail, RefreshCw, AlertCircle, CheckCircle2, Lock, ArrowLeft } from 'lucide-react';
 import { cn } from '../../shared/utils/cn';
