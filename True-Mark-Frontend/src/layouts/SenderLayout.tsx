@@ -19,7 +19,8 @@ import {
   Library,
   Info,
   ChevronDown,
-  Share2
+  Share2,
+  LayoutDashboard
 } from 'lucide-react';
 import { cn } from '../shared/utils/cn';
 
@@ -42,6 +43,7 @@ export const SenderLayout = () => {
   }, []);
 
   const mainNavItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', path: '/sender/dashboard' },
     { icon: FileText, label: 'Documents', path: '/sender/documents' },
     { icon: Users, label: 'Contacts', path: '/sender/contacts' },
     { icon: BarChart3, label: 'Reports', path: '/sender/reports' },
@@ -75,7 +77,9 @@ export const SenderLayout = () => {
       {/* Primary Sidebar (Narrow - Icons Only) */}
       <aside className='w-20 bg-truemark-navy text-white flex flex-col fixed inset-y-0 z-50'>
         <div className='h-20 flex items-center justify-center border-b border-white/5'>
-          <Link to="/" className="text-2xl font-black text-truemark-blue">M</Link>
+          <Link to="/sender/dashboard" className="w-12 h-12 flex items-center justify-center rounded-xl bg-truemark-blue/10 hover:bg-truemark-blue/20 transition-colors">
+            <span className="text-xl font-black text-truemark-blue">TM</span>
+          </Link>
         </div>
 
         <nav className='flex-grow py-6 flex flex-col items-center gap-4'>

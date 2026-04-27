@@ -1,16 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   ChevronLeft, 
-  MoreHorizontal, 
   Mail, 
   ChevronDown, 
-  MessageSquare, 
   Settings, 
-  ChevronRight,
-  Eye,
   FileText,
   User,
-  ExternalLink,
   Shield,
   Smartphone,
   Globe,
@@ -78,7 +73,7 @@ export const SendInvitePage = () => {
           <Button variant="outline" size="sm" className="bg-transparent border-white/20 text-white hover:bg-white/10 px-5 border-2">
             Save and Close
           </Button>
-          <Button variant="primary" size="sm" className="px-8 bg-truemark-blue hover:bg-truemark-blue-dark shadow-lg shadow-truemark-blue/30 border-none">
+          <Button variant="primary" size="sm" onClick={() => navigate('/signatory/otp')} className="px-8 bg-truemark-blue hover:bg-truemark-blue-dark shadow-lg shadow-truemark-blue/30 border-none">
             Send Invite
           </Button>
         </div>
@@ -191,7 +186,7 @@ export const SendInvitePage = () => {
 
             <div className="mt-20 flex justify-end">
                <div className="relative group">
-                  <Button variant="primary" className="px-12 py-4 bg-truemark-blue hover:bg-truemark-blue-dark rounded-2xl shadow-xl shadow-truemark-blue/20 text-lg flex items-center gap-3">
+                  <Button variant="primary" onClick={() => navigate('/signatory/otp')} className="px-12 py-4 bg-truemark-blue hover:bg-truemark-blue-dark rounded-2xl shadow-xl shadow-truemark-blue/20 text-lg flex items-center gap-3">
                     <span>Send Invite</span>
                     <div className="bg-truemark-gold text-truemark-navy text-[10px] font-black px-1.5 py-0.5 rounded leading-none">NEW</div>
                     <ChevronDown size={20} />

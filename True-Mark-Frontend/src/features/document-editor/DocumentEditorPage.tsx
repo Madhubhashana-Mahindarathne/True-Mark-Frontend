@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
-  Info, 
   MoreHorizontal, 
   RotateCcw, 
   RotateCw, 
@@ -12,7 +11,6 @@ import {
   Calendar, 
   Eye, 
   Download, 
-  HelpCircle, 
   Search, 
   User, 
   PenTool, 
@@ -25,10 +23,14 @@ import {
   X,
   Edit2,
   Trash2,
-  Contact
+  Contact,
+  Copy
 } from 'lucide-react';
+import { Rnd } from 'react-rnd';
 import { cn } from '../../shared/utils/cn';
 import { Button } from '../../shared/components/ui/Button';
+import { useDocumentStore } from './store/useDocumentStore';
+import type { DocumentField } from './store/useDocumentStore';
 
 export const DocumentEditorPage = () => {
   const navigate = useNavigate();
@@ -36,10 +38,15 @@ export const DocumentEditorPage = () => {
   const [zoom, setZoom] = useState(100);
   const [activeRecipient, setActiveRecipient] = useState('recipient-1');
   const [showRecipientModal, setShowRecipientModal] = useState(false);
+  
+  // Drag and drop state
+  const { fields, setFields } = useDocumentStore();
+  const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
+  const [isDraggingNew, setIsDraggingNew] = useState(false);
 
   const recipients = [
     { id: 'me', name: 'Me (Fill Out Now)', icon: PenTool, email: 'me@truemark.com', role: 'Signer' },
-    { id: 'recipient-1', name: 'Recipient 1', icon: User, fields: 0, email: '', role: 'Signer' },
+    { id: 'recipient-1', name: 'Recipient 1', icon: User, email: '', role: 'Signer' },
   ];
 
   const fieldTypes = [
@@ -47,7 +54,41 @@ export const DocumentEditorPage = () => {
     { id: 'initials', label: 'Initials', icon: 'JS' },
     { id: 'text', label: 'Text', icon: Type },
     { id: 'number', label: 'Number', icon: Hash },
+    { id: 'date', label: 'Date', icon: Calendar },
+    { id: 'checkbox', label: 'Checkbox', icon: Check },
   ];
+
+  const handleSave = (action: 'close' | 'continue') => {
+    console.log('--- FINAL SAVED FIELDS CONFIGURATION ---');
+    console.log(JSON.stringify(fields, null, 2));
+    if (action === 'continue') {
+      navigate('/sender/documents/send');
+    }
+  };
+
+  const updateField = (id: string, updates: Partial<DocumentField>) => {
+    setFields(prev => prev.map(f => f.id === id ? { ...f, ...updates } : f));
+  };
+
+  const duplicateField = (id: string) => {
+    const fieldToDup = fields.find(f => f.id === id);
+    if (!fieldToDup) return;
+    const newField: DocumentField = {
+      ...fieldToDup,
+      id: crypto.randomUUID(),
+      y: fieldToDup.y + 20,
+      x: fieldToDup.x + 20
+    };
+    setFields(prev => [...prev, newField]);
+    setSelectedFieldId(newField.id);
+  };
+
+  const deleteField = (id: string) => {
+    setFields(prev => prev.filter(f => f.id !== id));
+    if (selectedFieldId === id) setSelectedFieldId(null);
+  };
+
+  const selectedField = fields.find(f => f.id === selectedFieldId);
 
   return (
     <div className="h-screen flex flex-col bg-[#F8FAFC] overflow-hidden font-sans selection:bg-truemark-blue/10">
@@ -101,14 +142,14 @@ export const DocumentEditorPage = () => {
           <button className="p-2.5 hover:bg-white/10 rounded-xl text-white/60 hover:text-white transition-colors">
             <MoreHorizontal size={22} />
           </button>
-          <Button variant="outline" size="sm" className="bg-transparent border-white/20 text-white hover:bg-white/10 px-5 border-2">
+          <Button variant="outline" size="sm" className="bg-transparent border-white/20 text-white hover:bg-white/10 px-5 border-2" onClick={() => handleSave('close')}>
             Save and Close
           </Button>
           <Button 
             variant="primary" 
             size="sm" 
             className="px-8 bg-truemark-blue hover:bg-truemark-blue-dark shadow-lg shadow-truemark-blue/30 border-none"
-            onClick={() => navigate('/sender/documents/send')}
+            onClick={() => handleSave('continue')}
           >
             Continue
           </Button>
@@ -170,7 +211,9 @@ export const DocumentEditorPage = () => {
             </div>
             
             <div className="space-y-3">
-              {recipients.map((r) => (
+              {recipients.map((r) => {
+                const recipientFieldCount = fields.filter(f => f.recipientId === r.id).length;
+                return (
                 <button
                   key={r.id}
                   onClick={() => {
@@ -185,7 +228,7 @@ export const DocumentEditorPage = () => {
                   )}
                 >
                   <div className={cn(
-                    "w-11 h-11 rounded-xl flex items-center justify-center font-black text-lg transition-colors",
+                    "w-11 h-11 rounded-xl flex items-center justify-center font-black text-lg transition-colors shrink-0",
                     activeRecipient === r.id ? "bg-white/10 text-truemark-gold" : "bg-white text-gray-400 shadow-sm"
                   )}>
                     {r.id === 'me' ? <PenTool size={20} /> : 'R'}
@@ -194,17 +237,15 @@ export const DocumentEditorPage = () => {
                     <p className={cn("text-sm font-black truncate", activeRecipient === r.id ? "text-white" : "text-truemark-navy")}>
                       {r.name}
                     </p>
-                    {r.fields !== undefined && (
-                      <p className={cn("text-[10px] font-bold uppercase tracking-wider", activeRecipient === r.id ? "text-white/40" : "text-gray-400")}>
-                        {r.fields} fields assigned
-                      </p>
-                    )}
+                    <p className={cn("text-[10px] font-bold uppercase tracking-wider", activeRecipient === r.id ? "text-white/40" : "text-gray-400")}>
+                      {recipientFieldCount} fields assigned
+                    </p>
                   </div>
                   {activeRecipient === r.id && (
                     <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-8 bg-truemark-gold rounded-full" />
                   )}
                 </button>
-              ))}
+              )})}
             </div>
           </div>
 
@@ -234,17 +275,22 @@ export const DocumentEditorPage = () => {
                       {fieldTypes.map((field) => (
                         <div 
                           key={field.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('fieldType', field.id);
+                            setIsDraggingNew(true);
+                          }}
+                          onDragEnd={() => setIsDraggingNew(false)}
                           className="bg-white border border-gray-100 p-4 rounded-2xl flex flex-col items-center justify-center gap-3 cursor-grab active:cursor-grabbing hover:border-truemark-blue/30 hover:shadow-xl hover:shadow-truemark-blue/5 transition-all group"
                         >
-                           <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-truemark-blue group-hover:text-white transition-all duration-300">
-                              {/* Using the same logic for icons */}
+                           <div className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-truemark-blue group-hover:text-white transition-all duration-300 pointer-events-none">
                               {typeof field.icon === 'string' ? (
                                 <span className="font-black text-sm">{field.icon}</span>
                               ) : (
                                 <field.icon size={24} />
                               )}
                            </div>
-                           <span className="text-[11px] font-black text-truemark-navy group-hover:text-truemark-blue transition-colors">{field.label}</span>
+                           <span className="text-[11px] font-black text-truemark-navy group-hover:text-truemark-blue transition-colors pointer-events-none">{field.label}</span>
                         </div>
                       ))}
                    </div>
@@ -263,13 +309,52 @@ export const DocumentEditorPage = () => {
         </aside>
 
         {/* Main Editor Area */}
-        <main className="flex-grow relative bg-[#F1F5F9] overflow-hidden flex flex-col">
+        <main 
+          className="flex-grow relative bg-[#F1F5F9] overflow-hidden flex flex-col"
+          onClick={() => setSelectedFieldId(null)}
+        >
           <div className="flex-grow overflow-auto p-16 flex justify-center scrollbar-hide">
-            {/* Document Canvas */}
-            <div className="relative shadow-2xl shadow-truemark-navy/10 transition-transform duration-500 ease-out origin-top" style={{ transform: `scale(${zoom / 100})` }}>
-               <div className="bg-white w-[850px] aspect-[1/1.414] relative rounded-sm overflow-hidden">
-                  {/* Mock content */}
-                  <div className="absolute inset-0 p-20">
+            {/* Document Canvas - The Drop Zone */}
+            <div 
+              className="relative shadow-2xl shadow-truemark-navy/10 transition-transform duration-500 ease-out origin-top" 
+              style={{ transform: `scale(${zoom / 100})` }}
+            >
+               <div 
+                 className={cn(
+                   "bg-white w-[850px] aspect-[1/1.414] relative rounded-sm overflow-hidden",
+                   isDraggingNew && "ring-4 ring-truemark-blue/30"
+                 )}
+                 onDragOver={(e) => e.preventDefault()}
+                 onDrop={(e) => {
+                   e.preventDefault();
+                   setIsDraggingNew(false);
+                   const fieldType = e.dataTransfer.getData('fieldType');
+                   if (!fieldType) return;
+
+                   const rect = e.currentTarget.getBoundingClientRect();
+                   const x = (e.clientX - rect.left) / (zoom / 100);
+                   const y = (e.clientY - rect.top) / (zoom / 100);
+
+                   const fieldConfig = fieldTypes.find(f => f.id === fieldType);
+
+                   const newField: DocumentField = {
+                     id: crypto.randomUUID(),
+                     fieldType,
+                     label: fieldConfig?.label || 'Field',
+                     recipientId: activeRecipient,
+                     pageNumber: currentPage,
+                     x,
+                     y,
+                     width: 150,
+                     height: 40,
+                     isRequired: true,
+                   };
+                   setFields(prev => [...prev, newField]);
+                   setSelectedFieldId(newField.id);
+                 }}
+               >
+                  {/* Mock content (unselectable so it doesn't interfere with drag/drop) */}
+                  <div className="absolute inset-0 p-20 pointer-events-none select-none">
                      <div className="h-6 w-40 bg-truemark-gold/20 rounded-full mb-10" />
                      <h1 className="text-5xl font-black text-truemark-navy leading-tight mb-6">
                         Electronic signature for<br />
@@ -288,13 +373,51 @@ export const DocumentEditorPage = () => {
                      </div>
                   </div>
 
-                  {/* Drag drop overlay grid mock */}
-                  <div className="absolute inset-0 border-[16px] border-transparent group-hover:border-truemark-blue/5 pointer-events-none transition-all" />
+                  {/* Render Dropped Fields */}
+                  {fields.filter(f => f.pageNumber === currentPage).map(field => {
+                    const isSelected = selectedFieldId === field.id;
+                    const isMe = field.recipientId === 'me';
+                    
+                    return (
+                      <Rnd
+                        key={field.id}
+                        bounds="parent"
+                        scale={zoom / 100}
+                        position={{ x: field.x, y: field.y }}
+                        size={{ width: field.width, height: field.height }}
+                        onDragStop={(_, d) => updateField(field.id, { x: d.x, y: d.y })}
+                        onResizeStop={(_, __, ref, ___, position) => {
+                          updateField(field.id, {
+                            width: parseInt(ref.style.width),
+                            height: parseInt(ref.style.height),
+                            x: position.x,
+                            y: position.y
+                          });
+                        }}
+                        onClick={(e: any) => { e.stopPropagation(); setSelectedFieldId(field.id); }}
+                        className={cn(
+                          "absolute flex items-center px-3 group transition-shadow",
+                          isMe 
+                            ? "bg-truemark-blue/10 border-2 border-truemark-blue/40 text-truemark-blue" 
+                            : "bg-truemark-gold/10 border-2 border-truemark-gold/40 text-amber-600",
+                          isSelected ? "ring-2 ring-offset-1 ring-truemark-navy shadow-lg z-10 border-solid" : "z-0 hover:border-dashed"
+                        )}
+                        style={{ position: 'absolute' }}
+                      >
+                        <div className="flex-1 min-w-0 flex items-center justify-between pointer-events-none">
+                          <span className="font-black text-[11px] uppercase tracking-widest truncate">
+                            {field.label}
+                          </span>
+                          {field.isRequired && <span className="text-red-500 font-bold ml-1">*</span>}
+                        </div>
+                      </Rnd>
+                    );
+                  })}
                </div>
             </div>
           </div>
 
-          {/* Floating Footer Controls - Dark/Glass theme */}
+          {/* Floating Footer Controls */}
           <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex items-center gap-6 px-8 py-4 bg-truemark-navy/95 backdrop-blur-xl rounded-[2rem] border border-white/10 shadow-2xl text-white z-50">
              <div className="flex items-center gap-6 pr-8 border-r border-white/10">
                 <button className="p-2 hover:bg-white/10 rounded-xl transition-all active:scale-90" onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}>
@@ -327,53 +450,144 @@ export const DocumentEditorPage = () => {
           </div>
         </main>
 
-        {/* Right Sidebar - Thumbnails */}
-        <aside className="w-[220px] bg-white border-l border-gray-100 flex flex-col shrink-0 overflow-y-auto shadow-sm z-30">
-          <div className="p-5 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
-             <div className="min-w-0">
-                <p className="text-[11px] font-black text-truemark-navy truncate uppercase tracking-tight">Document Pages</p>
-                <p className="text-[10px] font-bold text-gray-400">3 Total Pages</p>
-             </div>
-             <div className="p-1.5 bg-white rounded-lg shadow-sm">
-                <MoreHorizontal size={16} className="text-gray-400" />
-             </div>
-          </div>
+        {/* Right Sidebar - Properties or Thumbnails */}
+        <aside className="w-[280px] bg-white border-l border-gray-100 flex flex-col shrink-0 overflow-y-auto shadow-sm z-30">
+          {selectedField ? (
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-100">
+                <h3 className="text-sm font-black text-truemark-navy">Field Properties</h3>
+                <button onClick={() => setSelectedFieldId(null)} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 transition-colors">
+                  <X size={16} />
+                </button>
+              </div>
 
-          <div className="p-6 space-y-8">
-             {[1, 2, 3].map((page) => (
-               <div key={page} className="flex flex-col gap-3 group">
-                 <div className={cn(
-                   "aspect-[1/1.414] bg-gray-50 rounded-2xl border-[3px] relative overflow-hidden transition-all cursor-pointer",
-                   currentPage === page 
-                   ? "border-truemark-blue shadow-2xl shadow-truemark-blue/20 scale-105" 
-                   : "border-transparent hover:border-gray-200"
-                 )} onClick={() => setCurrentPage(page)}>
-                    <div className={cn(
-                      "absolute top-3 left-3 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shadow-lg transition-all",
-                      currentPage === page ? "bg-truemark-blue text-white" : "bg-white text-truemark-navy"
-                    )}>
-                       {page}
+              <div className="space-y-6">
+                <div>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">Field Type</label>
+                  <div className="px-4 py-2.5 bg-gray-50 rounded-xl text-sm font-bold text-truemark-navy border border-gray-100">
+                    {selectedField.label}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">Assigned To</label>
+                  <div className="relative">
+                    <select 
+                      value={selectedField.recipientId}
+                      onChange={(e) => updateField(selectedField.id, { recipientId: e.target.value })}
+                      className="w-full bg-white border border-gray-200 pl-4 pr-10 py-3 rounded-xl text-sm font-bold text-truemark-navy appearance-none outline-none focus:border-truemark-blue focus:shadow-sm focus:shadow-truemark-blue/10 transition-all"
+                    >
+                      {recipients.map(r => (
+                        <option key={r.id} value={r.id}>{r.name}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <div className="relative flex items-center justify-center">
+                      <input 
+                        type="checkbox" 
+                        checked={selectedField.isRequired}
+                        onChange={(e) => updateField(selectedField.id, { isRequired: e.target.checked })}
+                        className="peer appearance-none w-5 h-5 border-2 border-gray-200 rounded text-truemark-blue checked:bg-truemark-blue checked:border-truemark-blue transition-all"
+                      />
+                      <Check size={14} className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none" />
                     </div>
-                    {/* Thumbnail preview mock */}
-                    <div className="p-6 space-y-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                       <div className="h-2 bg-truemark-navy rounded-full w-full" />
-                       <div className="h-2 bg-truemark-navy rounded-full w-4/5" />
-                       <div className="h-2 bg-truemark-navy rounded-full w-full" />
-                       <div className="h-2 bg-truemark-navy rounded-full w-3/5" />
-                    </div>
+                    <span className="text-sm font-bold text-truemark-navy group-hover:text-truemark-blue transition-colors">Required Field</span>
+                  </label>
+                </div>
+
+                <div className="pt-6 border-t border-gray-100 flex gap-3">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 flex items-center justify-center gap-2"
+                    onClick={() => duplicateField(selectedField.id)}
+                  >
+                    <Copy size={14} /> Duplicate
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 flex items-center justify-center gap-2 text-red-500 hover:bg-red-50 hover:text-red-600 border-gray-200"
+                    onClick={() => deleteField(selectedField.id)}
+                  >
+                    <Trash2 size={14} /> Delete
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="p-5 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
+                 <div className="min-w-0">
+                    <p className="text-[11px] font-black text-truemark-navy truncate uppercase tracking-tight">Document Pages</p>
+                    <p className="text-[10px] font-bold text-gray-400">3 Total Pages</p>
                  </div>
-                 {page < 3 && (
-                   <div className="flex items-center gap-3">
-                      <div className="flex-grow h-px bg-gray-100" />
-                      <button className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center text-gray-300 hover:text-truemark-blue hover:border-truemark-blue hover:shadow-lg transition-all active:scale-90">
-                        <Plus size={16} />
-                      </button>
-                      <div className="flex-grow h-px bg-gray-100" />
+                 <div className="p-1.5 bg-white rounded-lg shadow-sm">
+                    <MoreHorizontal size={16} className="text-gray-400" />
+                 </div>
+              </div>
+
+              <div className="p-6 space-y-8">
+                 {[1, 2, 3].map((page) => (
+                   <div key={page} className="flex flex-col gap-3 group">
+                     <div className={cn(
+                       "aspect-[1/1.414] bg-gray-50 rounded-2xl border-[3px] relative overflow-hidden transition-all cursor-pointer",
+                       currentPage === page 
+                       ? "border-truemark-blue shadow-2xl shadow-truemark-blue/20 scale-105" 
+                       : "border-transparent hover:border-gray-200"
+                     )} onClick={() => setCurrentPage(page)}>
+                        <div className={cn(
+                          "absolute top-3 left-3 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shadow-lg transition-all z-10",
+                          currentPage === page ? "bg-truemark-blue text-white" : "bg-white text-truemark-navy"
+                        )}>
+                           {page}
+                        </div>
+                        {/* Thumbnail preview mock */}
+                        <div className="p-6 space-y-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                           <div className="h-2 bg-truemark-navy rounded-full w-full" />
+                           <div className="h-2 bg-truemark-navy rounded-full w-4/5" />
+                           <div className="h-2 bg-truemark-navy rounded-full w-full" />
+                           <div className="h-2 bg-truemark-navy rounded-full w-3/5" />
+                        </div>
+                        
+                        {/* Mini fields representation in thumbnail */}
+                        <div className="absolute inset-0 pointer-events-none">
+                          {fields.filter(f => f.pageNumber === page).map(f => (
+                            <div 
+                              key={f.id} 
+                              className={cn(
+                                "absolute rounded-[2px]", 
+                                f.recipientId === 'me' ? "bg-truemark-blue/40" : "bg-truemark-gold/40"
+                              )}
+                              style={{
+                                left: `${(f.x / 850) * 100}%`,
+                                top: `${(f.y / (850 * 1.414)) * 100}%`,
+                                width: `${(f.width / 850) * 100}%`,
+                                height: `${(f.height / (850 * 1.414)) * 100}%`
+                              }}
+                            />
+                          ))}
+                        </div>
+                     </div>
+                     {page < 3 && (
+                       <div className="flex items-center gap-3">
+                          <div className="flex-grow h-px bg-gray-100" />
+                          <button className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center text-gray-300 hover:text-truemark-blue hover:border-truemark-blue hover:shadow-lg transition-all active:scale-90">
+                            <Plus size={16} />
+                          </button>
+                          <div className="flex-grow h-px bg-gray-100" />
+                       </div>
+                     )}
                    </div>
-                 )}
-               </div>
-             ))}
-          </div>
+                 ))}
+              </div>
+            </>
+          )}
         </aside>
       </div>
 

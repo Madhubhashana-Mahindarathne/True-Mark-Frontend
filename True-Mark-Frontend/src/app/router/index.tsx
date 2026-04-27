@@ -8,6 +8,23 @@ import { LandingPage } from '../../pages/marketing/LandingPage'
 import { DocumentEditorPage } from '../../features/document-editor/DocumentEditorPage'
 import { SendInvitePage } from '../../features/document-editor/SendInvitePage'
 import { ContactsPage } from '../../features/sender-contacts/ContactsPage'
+import { AdminDashboardPage } from '../../features/admin/AdminDashboardPage'
+import { SignerSigningPage } from '../../features/signatory/SignerSigningPage'
+import { OtpVerificationPage } from '../../features/signatory/OtpVerificationPage'
+import { SenderDashboardPage } from '../../features/sender-dashboard/SenderDashboardPage'
+
+import { AdminOrganizationsPage } from '../../features/admin/AdminOrganizationsPage'
+import { AdminUsersPage } from '../../features/admin/AdminUsersPage'
+import { AdminDocumentsPage } from '../../features/admin/AdminDocumentsPage'
+import { AdminTemplatesPage } from '../../features/admin/AdminTemplatesPage'
+import { AdminWorkflowsPage } from '../../features/admin/AdminWorkflowsPage'
+import { AdminAuditLogsPage } from '../../features/admin/AdminAuditLogsPage'
+import { AdminBillingPage } from '../../features/admin/AdminBillingPage'
+import { AdminSecurityPage } from '../../features/admin/AdminSecurityPage'
+import { AdminNotificationsPage } from '../../features/admin/AdminNotificationsPage'
+import { AdminReportsPage } from '../../features/admin/AdminReportsPage'
+import { AdminSupportPage } from '../../features/admin/AdminSupportPage'
+import { AdminSettingsPage } from '../../features/admin/AdminSettingsPage'
 
 export const AppRouter = () => {
   return (
@@ -24,7 +41,7 @@ export const AppRouter = () => {
 
         {/* Sender Routes */}
         <Route element={<SenderLayout />}>
-          <Route path="/sender/dashboard" element={<div>Sender Dashboard</div>} />
+          <Route path="/sender/dashboard" element={<SenderDashboardPage />} />
           
           {/* Documents Nested Routes */}
           <Route path="/sender/documents" element={<div>All Documents</div>} />
@@ -39,24 +56,32 @@ export const AppRouter = () => {
           <Route path="/sender/profiles" element={<SenderProfilePage />} />
           <Route path="/sender/reports" element={<div>Sender Reports</div>} />
           <Route path="/sender/settings" element={<div>Sender Settings</div>} />
-          {/* Add other sender routes here */}
         </Route>
 
         <Route path="/sender/documents/prepare" element={<DocumentEditorPage />} />
         <Route path="/sender/documents/send" element={<SendInvitePage />} />
 
         {/* Signatory Routes */}
+        <Route path="/signatory/otp" element={<OtpVerificationPage />} />
         <Route element={<SignatoryLayout />}>
-          <Route path="/signatory/landing/:id" element={<div>Signatory Landing</div>} />
-          <Route path="/signatory/otp" element={<div>OTP Verification</div>} />
-          {/* Add other signatory routes here */}
+          <Route path="/signatory/landing/:id" element={<SignerSigningPage />} />
         </Route>
 
         {/* Admin Routes */}
         <Route element={<AdminLayout />}>
-          <Route path="/admin/dashboard" element={<div>Admin Dashboard</div>} />
-          <Route path="/admin/registrations" element={<div>Admin Registrations</div>} />
-          {/* Add other admin routes here */}
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/documents" element={<AdminDocumentsPage />} />
+          <Route path="/admin/templates" element={<AdminTemplatesPage />} />
+          <Route path="/admin/workflows" element={<AdminWorkflowsPage />} />
+          <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
+          <Route path="/admin/billing" element={<AdminBillingPage />} />
+          <Route path="/admin/security" element={<AdminSecurityPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
+          <Route path="/admin/support" element={<AdminSupportPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
         </Route>
 
         {/* Default Redirect */}

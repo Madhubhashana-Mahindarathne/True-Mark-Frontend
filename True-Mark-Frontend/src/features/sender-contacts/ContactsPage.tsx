@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   Users, 
   Search, 
@@ -10,12 +10,9 @@ import {
   MessageSquare, 
   MoreHorizontal, 
   Mail, 
-  Info,
   X,
   Check,
-  UserPlus,
   Trash2,
-  Edit2,
   Clock
 } from 'lucide-react';
 import { cn } from '../../shared/utils/cn';
